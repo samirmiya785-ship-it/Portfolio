@@ -90,7 +90,6 @@ ul{list-style:none}
 .project-card-heading h3{font:700 clamp(1.35rem,2vw,1.8rem)/1.1 var(--disp);letter-spacing:-.03em}
 .project-card-title{display:flex;align-items:center;min-width:0;gap:.75rem}
 .project-mark{width:2.65rem;height:2.65rem;flex:none;border:1px solid var(--line);border-radius:.7rem;object-fit:cover}
-.project-card-heading>span{color:var(--mute);font-size:.85rem}
 .project-card-body>p{margin-top:1rem;color:#bdbcb6;font-size:1rem;line-height:1.7}
 /* graphic design showcase */
 .graphics-intro{color:var(--mute);margin-top:-1.7rem;margin-bottom:2rem}

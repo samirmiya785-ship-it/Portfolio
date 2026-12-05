@@ -1,6 +1,7 @@
 const apiOrigin = (process.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
 
 const nextConfig = {
+  devIndicators: false,
   async headers() {
     return [
       {

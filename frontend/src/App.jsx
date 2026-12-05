@@ -23,7 +23,7 @@ function Loader({ onDone }) {
   }, [onDone]);
   return (
     <div className={'loader' + (out ? ' out' : '')} role="status" aria-label="Loading">
-      <div className="loader-top"><span>Sameer Miya</span><span>Portfolio 2026</span></div>
+      <div className="loader-top"><span>Sameer Miya</span><span>Portfolio</span></div>
       <div className="loader-num">{pad(n)}</div>
       <div className="loader-bar"><i style={{ transform: `scaleX(${n / 100})` }} /></div>
     </div>
@@ -264,7 +264,6 @@ function Work() {
             <div className="project-card-body">
               <div className="project-card-heading">
                 <div className="project-card-title">{project.mark && <img className="project-mark" src={project.mark} alt="" loading="lazy" />}<h3>{project.title}</h3></div>
-                <span>{project.year}</span>
               </div>
               <p>{project.blurb}</p>
               <ul className="tags">{project.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
@@ -365,7 +364,7 @@ export default function App() {
         <main>
           <Hero /><Marquee /><About /><Work /><Graphics /><Skills /><Contact />
         </main>
-        <footer className="foot"><span>© 2026 Sameer Miya</span><a href="#top">Back to top</a></footer>
+        <footer className="foot"><span>© Sameer Miya</span><a href="#top">Back to top</a></footer>
       </div>
     </>
   );
