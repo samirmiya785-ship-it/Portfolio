@@ -81,9 +81,9 @@ function PixelPortrait({ onReady }) {
           const dx = pixel.centerX - pointer.x;
           const dy = pixel.centerY - pointer.y;
           const distance = Math.hypot(dx, dy);
-          const radius = 120;
+          const radius = 210;
           if (distance < radius) {
-            const force = (1 - distance / radius) * 10;
+            const force = (1 - distance / radius) * 54;
             const angle = distance ? Math.atan2(dy, dx) : 0;
             targetX = Math.cos(angle) * force;
             targetY = Math.sin(angle) * force;
@@ -116,7 +116,7 @@ function PixelPortrait({ onReady }) {
 
     const buildPixels = () => {
       if (!width || !height || !image.complete || !image.naturalWidth) return;
-      cellSize = width < 600 ? 5 : 8;
+      cellSize = width < 600 ? 4 : 6;
       const columns = Math.ceil(width / cellSize);
       const rows = Math.ceil(height / cellSize);
       const sampleCanvas = document.createElement('canvas');
