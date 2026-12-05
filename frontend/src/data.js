@@ -1,7 +1,7 @@
 export const EMAIL = 'samirmiya785@gmail.com';
 export const GITHUB = 'https://github.com/samirmiya785-ship-it';
 export const ROLES = ['Full-Stack Web Developer', 'UI/UX Designer', 'Graphic Designer', 'AI & Systems Builder', 'Creative Technologist & Prompt Engineer'];
-export const VIBES = ['Learn by Building', 'Pixel-Obsessed', 'Clean Architecture', 'Minimalist Aesthetics', 'Systems Thinker', 'Dark Mode Enthusiast'];
+export const VIBES = ['Learn by Building', 'Clean Architecture', 'Minimalist Aesthetics', 'Systems Thinker', 'Dark Mode Enthusiast'];
 export const PILLARS = [
   ['Web Development', 'Full-stack web apps on React, Node.js, Express and MongoDB, with AI integrations. Built for speed, logic and reliability.'],
   ['UI/UX Design', 'Frictionless, user-centric interfaces: clean layouts, dark-mode aesthetics and intuitive flows.'],
