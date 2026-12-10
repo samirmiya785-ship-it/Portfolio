@@ -2,4 +2,6 @@
 node_modules/
 .next/
 out/
-public/
+/frontend/public/*
+!/frontend/public/img/
+!/frontend/public/img/**

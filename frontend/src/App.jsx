@@ -6,44 +6,42 @@ import { EMAIL, GITHUB, ROLES, VIBES, PILLARS, STACK, PROJECTS, GRAPHIC_DESIGNS 
 const pad = (n) => String(n).padStart(2, '0');
 
 function Loader({ onDone }) {
-  const [n, setN] = useState(0);
   const [out, setOut] = useState(false);
+  const numberRef = useRef(null);
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dur = reduce ? 300 : 2400, t0 = performance.now();
+    const duration = reduce ? 100 : 800;
+    const start = performance.now();
+    let lastValue = -1;
     let raf;
+    let doneTimer;
     const tick = (t) => {
-      const p = Math.min((t - t0) / dur, 1);
-      setN(Math.round((1 - Math.pow(1 - p, 3)) * 100));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else { setOut(true); setTimeout(onDone, 900); }
+      const progress = Math.min((t - start) / duration, 1);
+      const value = Math.round((1 - Math.pow(1 - progress, 3)) * 100);
+      if (value !== lastValue && numberRef.current) {
+        numberRef.current.textContent = pad(value);
+        lastValue = value;
+      }
+      if (progress < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        setOut(true);
+        doneTimer = setTimeout(onDone, 450);
+      }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(doneTimer);
+    };
   }, [onDone]);
   return (
     <div className={'loader' + (out ? ' out' : '')} role="status" aria-label="Loading">
       <div className="loader-top"><span>Sameer Miya</span><span>Portfolio</span></div>
-      <div className="loader-num">{pad(n)}</div>
-      <div className="loader-bar"><i style={{ transform: `scaleX(${n / 100})` }} /></div>
+      <div ref={numberRef} className="loader-num">00</div>
+      <div className="loader-bar"><i /></div>
     </div>
   );
-}
-
-function Cursor() {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    document.documentElement.classList.add('has-cursor');
-    const el = ref.current;
-    let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y, raf;
-    const move = (e) => { x = e.clientX; y = e.clientY; el.style.opacity = 1; };
-    const over = (e) => el.classList.toggle('big', !!e.target.closest('a,button,input,textarea,[data-hover]'));
-    const loop = () => { cx += (x - cx) * 0.2; cy += (y - cy) * 0.2; el.style.transform = `translate(${cx}px,${cy}px)`; raf = requestAnimationFrame(loop); };
-    addEventListener('mousemove', move); addEventListener('mouseover', over); loop();
-    return () => { removeEventListener('mousemove', move); removeEventListener('mouseover', over); cancelAnimationFrame(raf); document.documentElement.classList.remove('has-cursor'); };
-  }, []);
-  return <div ref={ref} className="cursor" aria-hidden="true"><span /></div>;
 }
 
 function PixelPortrait({ onReady }) {
@@ -51,6 +49,10 @@ function PixelPortrait({ onReady }) {
   const frameRef = useRef(null);
 
   useEffect(() => {
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!finePointer || reduceMotion) return;
+
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) {
@@ -64,9 +66,11 @@ function PixelPortrait({ onReady }) {
     let dpr = 1;
     let cellSize = 4;
     let pointer = null;
+    let bounds = null;
+    let lastClientPosition = null;
+    let boundsFrame = null;
     let pixels = [];
     let hasRendered = false;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const draw = () => {
       frameRef.current = null;
@@ -74,6 +78,7 @@ function PixelPortrait({ onReady }) {
       ctx.clearRect(0, 0, width, height);
 
       let settling = false;
+      const dotSize = cellSize * 0.68;
       for (const pixel of pixels) {
         let targetX = 0;
         let targetY = 0;
@@ -101,9 +106,12 @@ function PixelPortrait({ onReady }) {
 
         ctx.globalAlpha = pixel.alpha;
         ctx.fillStyle = pixel.color;
-        ctx.beginPath();
-        ctx.arc(pixel.centerX + pixel.offsetX, pixel.centerY + pixel.offsetY, pixel.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(
+          pixel.centerX + pixel.offsetX - dotSize / 2,
+          pixel.centerY + pixel.offsetY - dotSize / 2,
+          dotSize,
+          dotSize,
+        );
       }
 
       ctx.globalAlpha = 1;
@@ -114,9 +122,32 @@ function PixelPortrait({ onReady }) {
       if (!frameRef.current) frameRef.current = requestAnimationFrame(draw);
     };
 
+    const updatePointer = (clientX, clientY) => {
+      if (!bounds) return;
+      const x = (clientX - bounds.left) / (bounds.width / width || 1);
+      const y = (clientY - bounds.top) / (bounds.height / height || 1);
+      const nextPointer = x >= 0 && x <= width && y >= 0 && y <= height ? { x, y } : null;
+      if (nextPointer || pointer) {
+        pointer = nextPointer;
+        scheduleDraw();
+      }
+    };
+
+    const refreshBounds = () => {
+      boundsFrame = null;
+      bounds = canvas.getBoundingClientRect();
+      if (lastClientPosition) {
+        updatePointer(lastClientPosition.x, lastClientPosition.y);
+      }
+    };
+
+    const scheduleBoundsRefresh = () => {
+      if (!boundsFrame) boundsFrame = requestAnimationFrame(refreshBounds);
+    };
+
     const buildPixels = () => {
       if (!width || !height || !image.complete || !image.naturalWidth) return;
-      cellSize = width < 600 ? 4 : 6;
+      cellSize = Math.max(10, Math.ceil(Math.sqrt((width * height) / 8000)));
       const columns = Math.ceil(width / cellSize);
       const rows = Math.ceil(height / cellSize);
       const sampleCanvas = document.createElement('canvas');
@@ -150,7 +181,6 @@ function PixelPortrait({ onReady }) {
             y,
             centerX: x + cellSize / 2,
             centerY: y + cellSize / 2,
-            radius: cellSize * 0.34,
             alpha,
             color: `rgb(${gray}, ${gray}, ${gray})`,
             offsetX: 0,
@@ -167,6 +197,8 @@ function PixelPortrait({ onReady }) {
       }
     };
 
+    const pointerTarget = canvas.parentElement;
+    if (!pointerTarget) return;
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0].contentRect;
       width = rect.width;
@@ -175,36 +207,38 @@ function PixelPortrait({ onReady }) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bounds = canvas.getBoundingClientRect();
       buildPixels();
     });
     observer.observe(canvas);
 
     const onPointerMove = (event) => {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = rect.width / width || 1;
-      const scaleY = rect.height / height || 1;
-      const x = (event.clientX - rect.left) / scaleX;
-      const y = (event.clientY - rect.top) / scaleY;
-      pointer = x >= 0 && x <= width && y >= 0 && y <= height ? { x, y } : null;
-      scheduleDraw();
+      lastClientPosition = { x: event.clientX, y: event.clientY };
+      updatePointer(event.clientX, event.clientY);
     };
     const onPointerLeave = () => {
+      lastClientPosition = null;
       pointer = null;
       scheduleDraw();
     };
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerleave', onPointerLeave);
+    pointerTarget.addEventListener('pointermove', onPointerMove, { passive: true });
+    pointerTarget.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('scroll', scheduleBoundsRefresh, { passive: true });
+    window.addEventListener('resize', scheduleBoundsRefresh, { passive: true });
 
     image.onload = buildPixels;
-    image.onerror = () => console.error('Unable to load /img/l.png for the hero portrait.');
-    image.src = '/img/l.png';
+    image.onerror = () => console.error('Unable to load /img/l.webp for the hero portrait.');
+    image.src = '/img/l.webp';
 
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      if (boundsFrame) cancelAnimationFrame(boundsFrame);
       observer.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerleave', onPointerLeave);
+      pointerTarget.removeEventListener('pointermove', onPointerMove);
+      pointerTarget.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('scroll', scheduleBoundsRefresh);
+      window.removeEventListener('resize', scheduleBoundsRefresh);
     };
   }, []);
 
@@ -217,7 +251,7 @@ function Hero() {
   useEffect(() => { const t = setInterval(() => setI((v) => (v + 1) % ROLES.length), 2200); return () => clearInterval(t); }, []);
   return (
     <header className={`hero${pixelReady ? ' pixel-ready' : ''}`} id="top">
-      <img className="hero-photo" src="/img/l.png" alt="Portrait of Sameer Miya" />
+      <img className="hero-photo" src="/img/l.webp" alt="Portrait of Sameer Miya" fetchPriority="high" decoding="async" />
       <div className="hero-stars" aria-hidden="true" />
       <PixelPortrait onReady={() => setPixelReady(true)} />
       <div className="hero-heading">
@@ -244,7 +278,7 @@ function About() {
           <p><b>As a UI/UX and graphic designer,</b> I bring a sharp eye for minimalism, geometric typography and visual hierarchy. Great engineering falls flat if the interface feels clunky, so I design with empathy, bridging raw technical power and effortless user interaction. From brand logos and posters to responsive dark-mode interfaces, I make sure every pixel earns its place.</p>
           <p><b>At my core, I'm a relentless tech enthusiast.</b> Whether I'm building custom voice-controlled desktop assistants, deploying home servers, or experimenting with new frameworks, I learn by building, constantly pushing myself to turn curiosity into working software.</p>
         </div>
-        <ul className="pillars">{PILLARS.map(([t, d]) => <li key={t} data-hover><h3>{t}</h3><p>{d}</p></li>)}</ul>
+        <ul className="pillars">{PILLARS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ul>
       </div>
     </section>
   );
@@ -259,11 +293,11 @@ function Work() {
         {PROJECTS.map((project) => (
           <article key={project.id} className="project-showcase">
             <div className="project-artwork">
-              {project.imgs.length ? <img src={project.imgs[0]} alt={`${project.title} project preview`} loading="lazy" /> : <span>{project.title}</span>}
+              {project.imgs.length ? <img src={project.imgs[0]} alt={`${project.title} project preview`} loading="lazy" decoding="async" /> : <span>{project.title}</span>}
             </div>
             <div className="project-card-body">
               <div className="project-card-heading">
-                <div className="project-card-title">{project.mark && <img className="project-mark" src={project.mark} alt="" loading="lazy" />}<h3>{project.title}</h3></div>
+                <div className="project-card-title">{project.mark && <img className="project-mark" src={project.mark} alt="" loading="lazy" decoding="async" />}<h3>{project.title}</h3></div>
               </div>
               <p>{project.blurb}</p>
               <ul className="tags">{project.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
@@ -279,7 +313,7 @@ function Work() {
 function Graphics() {
   const renderDesign = (design) => (
     <figure className="graphic-card" key={design.id}>
-      <div className="graphic-frame"><img src={design.src} alt={design.alt} loading="lazy" /></div>
+      <div className="graphic-frame"><img src={design.src} alt={design.alt} loading="lazy" decoding="async" /></div>
       <figcaption><h3>{design.title}</h3><span>{design.category}</span></figcaption>
     </figure>
   );
@@ -302,7 +336,7 @@ function Skills() {
     <section id="skills" className="sec">
       <h2 className="sec-title">Tools I build with</h2>
       <div className="stack">{Object.entries(STACK).map(([g, items]) => (
-        <div key={g}><h3>{g}</h3>        <ul className="tags big">{items.map((t) => <li key={t} data-hover>{t}</li>)}</ul></div>
+        <div key={g}><h3>{g}</h3>        <ul className="tags big">{items.map((t) => <li key={t}>{t}</li>)}</ul></div>
       ))}</div>
     </section>
   );
@@ -353,11 +387,23 @@ function Contact() {
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  useEffect(() => { document.body.style.overflow = ready ? '' : 'hidden'; }, [ready]);
+  useEffect(() => {
+    document.body.classList.toggle('loading', !ready);
+    return () => document.body.classList.remove('loading');
+  }, [ready]);
+  useEffect(() => {
+    const fontStylesheet = document.createElement('link');
+    fontStylesheet.rel = 'stylesheet';
+    fontStylesheet.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap';
+    fontStylesheet.media = 'print';
+    const applyFonts = () => { fontStylesheet.media = 'all'; };
+    fontStylesheet.addEventListener('load', applyFonts, { once: true });
+    document.head.append(fontStylesheet);
+    return () => fontStylesheet.remove();
+  }, []);
   return (
     <>
       <div className="starfield" aria-hidden="true" />
-      <Cursor />
       {!ready && <Loader onDone={() => setReady(true)} />}
       <div className={'site' + (ready ? ' ready' : '')}>
         <nav className="nav"><a href="#top" className="logo">SM</a><div><a href="#about">About</a><a href="#work">Work</a><a href="#graphics">Design</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div></nav>
