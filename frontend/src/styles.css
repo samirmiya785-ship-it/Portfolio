@@ -1,5 +1,5 @@
 :root{color-scheme:dark;--ink:#0a0a0c;--ink2:#131318;--line:#24242c;--bone:#ecebe6;--mute:#8d8d98;--acc:#9aa4ff;--r:14px;
---disp:'Bricolage Grotesque',system-ui,sans-serif;--body:'Instrument Sans',system-ui,sans-serif}
+--disp:var(--font-display),system-ui,sans-serif;--body:var(--font-body),system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;background:var(--ink);scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}

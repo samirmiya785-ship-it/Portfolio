@@ -3,47 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EMAIL, GITHUB, ROLES, VIBES, PILLARS, STACK, PROJECTS, GRAPHIC_DESIGNS } from './data.js';
 
-const pad = (n) => String(n).padStart(2, '0');
-
-function Loader({ onDone }) {
-  const [out, setOut] = useState(false);
-  const numberRef = useRef(null);
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduce ? 100 : 800;
-    const start = performance.now();
-    let lastValue = -1;
-    let raf;
-    let doneTimer;
-    const tick = (t) => {
-      const progress = Math.min((t - start) / duration, 1);
-      const value = Math.round((1 - Math.pow(1 - progress, 3)) * 100);
-      if (value !== lastValue && numberRef.current) {
-        numberRef.current.textContent = pad(value);
-        lastValue = value;
-      }
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        setOut(true);
-        doneTimer = setTimeout(onDone, 450);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(doneTimer);
-    };
-  }, [onDone]);
-  return (
-    <div className={'loader' + (out ? ' out' : '')} role="status" aria-label="Loading">
-      <div className="loader-top"><span>Sameer Miya</span><span>Portfolio</span></div>
-      <div ref={numberRef} className="loader-num">00</div>
-      <div className="loader-bar"><i /></div>
-    </div>
-  );
-}
-
 function PixelPortrait({ onReady }) {
   const canvasRef = useRef(null);
   const frameRef = useRef(null);
@@ -251,7 +210,7 @@ function Hero() {
   useEffect(() => { const t = setInterval(() => setI((v) => (v + 1) % ROLES.length), 2200); return () => clearInterval(t); }, []);
   return (
     <header className={`hero${pixelReady ? ' pixel-ready' : ''}`} id="top">
-      <img className="hero-photo" src="/img/l.webp" alt="Portrait of Sameer Miya" fetchPriority="high" decoding="async" />
+      <img className="hero-photo" src="/img/l.webp" alt="Portrait of Sameer Miya" width="899" height="1599" fetchPriority="high" decoding="async" />
       <div className="hero-stars" aria-hidden="true" />
       <PixelPortrait onReady={() => setPixelReady(true)} />
       <div className="hero-heading">
@@ -293,11 +252,11 @@ function Work() {
         {PROJECTS.map((project) => (
           <article key={project.id} className="project-showcase">
             <div className="project-artwork">
-              {project.imgs.length ? <img src={project.imgs[0]} alt={`${project.title} project preview`} loading="lazy" decoding="async" /> : <span>{project.title}</span>}
+              {project.imgs.length ? <img src={project.imgs[0]} alt={`${project.title} project preview`} width="2000" height="1400" loading="lazy" decoding="async" /> : <span>{project.title}</span>}
             </div>
             <div className="project-card-body">
               <div className="project-card-heading">
-                <div className="project-card-title">{project.mark && <img className="project-mark" src={project.mark} alt="" loading="lazy" decoding="async" />}<h3>{project.title}</h3></div>
+                <div className="project-card-title">{project.mark && <img className="project-mark" src={project.mark} alt="" width={project.id === 'nagar' ? 1274 : project.id === 'ez' ? 370 : 1024} height={project.id === 'nagar' ? 718 : project.id === 'ez' ? 381 : 1024} loading="lazy" decoding="async" />}<h3>{project.title}</h3></div>
               </div>
               <p>{project.blurb}</p>
               <ul className="tags">{project.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
@@ -313,7 +272,7 @@ function Work() {
 function Graphics() {
   const renderDesign = (design) => (
     <figure className="graphic-card" key={design.id}>
-      <div className="graphic-frame"><img src={design.src} alt={design.alt} loading="lazy" decoding="async" /></div>
+      <div className="graphic-frame"><img src={design.src} alt={design.alt} width={design.width} height={design.height} loading="lazy" decoding="async" /></div>
       <figcaption><h3>{design.title}</h3><span>{design.category}</span></figcaption>
     </figure>
   );
@@ -386,25 +345,10 @@ function Contact() {
 }
 
 export default function App() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    document.body.classList.toggle('loading', !ready);
-    return () => document.body.classList.remove('loading');
-  }, [ready]);
-  useEffect(() => {
-    const fontStylesheet = document.createElement('link');
-    fontStylesheet.rel = 'stylesheet';
-    fontStylesheet.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap';
-    fontStylesheet.media = 'print';
-    const applyFonts = () => { fontStylesheet.media = 'all'; };
-    fontStylesheet.addEventListener('load', applyFonts, { once: true });
-    document.head.append(fontStylesheet);
-    return () => fontStylesheet.remove();
-  }, []);
+  const [ready] = useState(true);
   return (
     <>
       <div className="starfield" aria-hidden="true" />
-      {!ready && <Loader onDone={() => setReady(true)} />}
       <div className={'site' + (ready ? ' ready' : '')}>
         <nav className="nav"><a href="#top" className="logo">SM</a><div><a href="#about">About</a><a href="#work">Work</a><a href="#graphics">Design</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div></nav>
         <main>
