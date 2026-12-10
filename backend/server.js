@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 import dns from "node:dns";
-dns.setServers(["8.8.8.8"], ["8.8.4.4"]);
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const app = express();
 const {
   PORT = 5000,
@@ -40,10 +40,6 @@ app.use(express.json({ limit: "10kb" }));
 
 let Message = null;
 if (MONGODB_URI) {
-  await mongoose
-    .connect(MONGODB_URI)
-    .then(() => console.log("MongoDB connected"))
-    .catch((e) => console.error("MongoDB error:", e.message));
   Message =
     mongoose.models.Message ||
     mongoose.model(
@@ -58,6 +54,11 @@ if (MONGODB_URI) {
         { timestamps: true },
       ),
     );
+
+  mongoose
+    .connect(MONGODB_URI)
+    .then(() => console.log("MongoDB connected"))
+    .catch((e) => console.error("MongoDB error:", e.message));
 }
 
 const mailer =
